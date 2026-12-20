@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [e45b44c] - 2026-12-20 22:43:42 IST
+
+- **Progression**: `36485e5` --> `f2800bd` --> `e45b44c`
+- **Old Commit Hash**: `36485e5`
+- **New Commit Hash**: `e45b44c`
+- **Timestamp (IST)**: `2026-12-20 22:43:42 IST`
+- **Commit Message**: `docs(readme): add beginner-friendly setup, usage, and run guide`
+
+### Progression Summary
+Rewrote the root `README.md` as a complete, beginner-friendly onboarding guide for anyone cloning the repository.
+Documented prerequisites, `git clone` and `flutter pub get` setup, running in Chrome (`--release`) or on Android, `flutter analyze` / `flutter test`, and APK build commands.
+Added practical troubleshooting tips for Windows `PATH`, Chrome debug websocket (`AppConnectionException`), Android SDK `cmdline-tools`, and IPv4 Gradle downloads.
+Recorded `apk/app-release.apk` and `assets/screenshots/01-dashboard.png` already present in the index alongside `README.md`.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/2026-12-20__20-45-48.log` (69 bytes) remains the latest log on disk (Windows Default Lock Screen timestamp `20:45:48`).
+No newer keylogger session was active while updating `README.md`, which was requested and executed directly in chat.
+Earlier session logs (`2026-12-20__18-44-31.log` and `2026-12-20__19-01-21.log`) remain preserved in `setup/keylogger/Windows/logs/`.
+
+---
+
 ## [36485e5] - 2026-12-20 22:38:21 IST
 
 - **Progression**: `9714cc5` --> `89123da` --> `36485e5`
