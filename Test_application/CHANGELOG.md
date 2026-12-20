@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [9714cc5] - 2026-12-20 21:29:51 IST
+
+- **Progression**: `3290372` --> `a9fe46e` --> `9714cc5`
+- **Old Commit Hash**: `3290372`
+- **New Commit Hash**: `9714cc5`
+- **Timestamp (IST)**: `2026-12-20 21:29:51 IST`
+- **Commit Message**: `feat(ui): apply legal-tech design system and redesign home dashboard`
+
+### Progression Summary
+Added Android and Web platform runners (`android/`, `web/`, `.metadata`, `pubspec.lock`) and fixed `analysis_options.yaml` (`package:flutter_lints/flutter.yaml`).
+Established a modern legal-tech design system in `app_theme.dart` (Deep Navy, Royal Blue, Off-White, White cards, Soft Green/Amber/Red, light/dark themes, and typography scale).
+Refined reusable components (`SurfaceCard`, `PillBadge`, `ReadinessGauge`, `LegalDisclaimerBanner`) and added `SectionHeader` and `PhaseProgressList`, applying them across all 7 screens.
+Redesigned `DashboardScreen` with welcome hero, prominent Start Assessment CTA, Learn/Response Guide cards, dynamic readiness summary, and recent saved follow-up plans (`flutter analyze`: 0 issues; `flutter test`: 3/3 passed; screenshot not captured).
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/2026-12-20__20-45-48.log` (69 bytes) is the newest log and records only the Windows Lock Screen timestamp (`20:45:48`).
+The preceding log, `2026-12-20__19-01-21.log` (3.6 KB), captures Firefox research on the Legal Awareness problem statement and VS Code activity on `IMPLEMENTATION_PLAN.md`.
+App design-system refactoring, dashboard redesign, and verification (`flutter analyze`, `flutter test`) were executed via the assistant, followed by user approval (`yes`).
+
+---
+
 ## [3290372] - 2026-12-20 19:01:11 IST
 
 - **Progression**: `79da3d7` --> `3290372`
