@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../state/app_controller.dart';
+import '../theme/app_theme.dart';
 import 'checklist_screen.dart';
 import 'dashboard_screen.dart';
 import 'learn_screen.dart';
 import 'saved_checklists_screen.dart';
 
-/// Root scaffold with 4-tab Material 3 bottom navigation.
+/// Root scaffold with 4-tab Material 3 bottom navigation and centered max width.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.controller});
 
@@ -64,6 +65,8 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final AppController c = widget.controller;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+
     return ListenableBuilder(
       listenable: c,
       builder: (BuildContext context, _) {
@@ -85,12 +88,19 @@ class _HomeShellState extends State<HomeShell> {
             title: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Icon(
-                  Icons.shield_rounded,
-                  size: 22,
-                  color: Theme.of(context).colorScheme.primary,
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Icon(
+                    Icons.shield_rounded,
+                    size: 19,
+                    color: scheme.primary,
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Text(_appBarTitle),
               ],
             ),
@@ -100,11 +110,17 @@ class _HomeShellState extends State<HomeShell> {
                 tooltip: _themeTooltip(c.themeMode),
                 onPressed: c.cycleThemeMode,
               ),
+              const SizedBox(width: 4),
             ],
           ),
-          body: IndexedStack(
-            index: _currentIndex,
-            children: pages,
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 860),
+              child: IndexedStack(
+                index: _currentIndex,
+                children: pages,
+              ),
+            ),
           ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _currentIndex,

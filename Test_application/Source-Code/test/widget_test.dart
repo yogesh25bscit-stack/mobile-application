@@ -81,7 +81,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Legal Awareness'), findsOneWidget);
-    expect(find.text('BREACH READINESS'), findsOneWidget);
+    expect(find.text('Welcome to Legal Awareness'), findsOneWidget);
+    expect(find.text('Start Assessment'), findsOneWidget);
 
     await tester.tap(find.text('Learn'));
     await tester.pumpAndSettle();

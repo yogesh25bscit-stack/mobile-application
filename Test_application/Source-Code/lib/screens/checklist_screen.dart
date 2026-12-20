@@ -69,15 +69,27 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   Widget build(BuildContext context) {
     final AppController c = widget.controller;
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final bool isDark = scheme.brightness == Brightness.dark;
     final List<ChecklistItem> items = _visibleItems;
+    final Color selectedLabelColor =
+        isDark ? scheme.onPrimaryContainer : Colors.white;
 
     return Column(
       children: <Widget>[
         // Progress strip
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.sm,
+          ),
           child: SurfaceCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -87,11 +99,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                       child: Text(
                         '${c.assessedCount} / ${c.totalCount} assessed '
                         '• ${c.readinessPercent}% ready',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface,
-                        ),
+                        style: textTheme.titleSmall,
                       ),
                     ),
                     if (c.assessedCount > 0)
@@ -105,12 +113,13 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.sm),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                   child: LinearProgressIndicator(
                     value: c.assessmentCompletionProgress,
                     minHeight: 7,
+                    color: scheme.secondary,
                     backgroundColor: scheme.surfaceContainerHighest,
                   ),
                 ),
@@ -121,25 +130,38 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
 
         // Phase filter chips
         SizedBox(
-          height: 44,
+          height: 46,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: AppSpacing.sm),
                 child: ChoiceChip(
                   label: const Text('All'),
+                  labelStyle: textTheme.labelMedium?.copyWith(
+                    color: _selectedPhase == null
+                        ? selectedLabelColor
+                        : scheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
                   selected: _selectedPhase == null,
+                  showCheckmark: false,
                   onSelected: (_) => setState(() => _selectedPhase = null),
                 ),
               ),
               ...BreachPhase.values.map((BreachPhase phase) {
+                final bool selected = _selectedPhase == phase;
                 return Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.only(right: AppSpacing.sm),
                   child: ChoiceChip(
                     label: Text(phase.label),
-                    selected: _selectedPhase == phase,
+                    labelStyle: textTheme.labelMedium?.copyWith(
+                      color: selected ? selectedLabelColor : scheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    selected: selected,
+                    showCheckmark: false,
                     onSelected: (_) => setState(() => _selectedPhase = phase),
                   ),
                 );
@@ -148,14 +170,19 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           ),
         ),
 
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.xs),
 
         Expanded(
           child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.xs,
+              AppSpacing.lg,
+              AppSpacing.xxl,
+            ),
             itemCount: items.length,
             separatorBuilder: (BuildContext context, int index) =>
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.md),
             itemBuilder: (BuildContext context, int index) {
               final ChecklistItem item = items[index];
               return _ChecklistAssessmentCard(
@@ -171,11 +198,16 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         // Bottom results bar
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
           decoration: BoxDecoration(
             color: scheme.surface,
             border: Border(
-              top: BorderSide(color: scheme.outlineVariant.withAlpha(110)),
+              top: BorderSide(color: scheme.outlineVariant),
             ),
           ),
           child: FilledButton.icon(
@@ -223,10 +255,11 @@ class _ChecklistAssessmentCardState extends State<_ChecklistAssessmentCard> {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final Brightness b = Theme.of(context).brightness;
+    final TextTheme textTheme = Theme.of(context).textTheme;
     final ChecklistItem item = widget.item;
 
     return SurfaceCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -236,43 +269,22 @@ class _ChecklistAssessmentCardState extends State<_ChecklistAssessmentCard> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               PillBadge.priority(context, item.priority),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '${item.phase.label} • ${item.dueWindow}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
+              PillBadge.neutral(
+                context,
+                '${item.phase.label} • ${item.dueWindow}',
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            item.title,
-            style: TextStyle(
-              fontSize: 15.2,
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurface,
-            ),
-          ),
+          const SizedBox(height: 10),
+          Text(item.title, style: textTheme.titleMedium),
           const SizedBox(height: 4),
           Text(
             item.description,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.38,
+            style: textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
           // Three clear assessment buttons
           Row(
@@ -290,7 +302,7 @@ class _ChecklistAssessmentCardState extends State<_ChecklistAssessmentCard> {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: _StatusOptionButton(
                   label: 'Partial',
@@ -304,7 +316,7 @@ class _ChecklistAssessmentCardState extends State<_ChecklistAssessmentCard> {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: _StatusOptionButton(
                   label: 'Missing',
@@ -321,7 +333,7 @@ class _ChecklistAssessmentCardState extends State<_ChecklistAssessmentCard> {
             ],
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -338,53 +350,42 @@ class _ChecklistAssessmentCardState extends State<_ChecklistAssessmentCard> {
               ),
               label: Text(
                 _showDetails ? 'Hide guidance' : 'Why & how to complete',
-                style: const TextStyle(fontSize: 12.5),
+                style: const TextStyle(fontSize: 12.8),
               ),
             ),
           ),
 
           if (_showDetails) ...<Widget>[
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest.withAlpha(120),
-                borderRadius: BorderRadius.circular(10),
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'Legal Rationale',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.primary,
+                    'LEGAL RATIONALE',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: scheme.secondary,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
+                  Text(item.rationale, style: textTheme.bodySmall),
+                  const SizedBox(height: AppSpacing.md),
                   Text(
-                    item.rationale,
-                    style: TextStyle(
-                      fontSize: 12.6,
-                      height: 1.35,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Action Steps',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.primary,
+                    'ACTION STEPS',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: scheme.secondary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   ...item.actionSteps.map(
                     (String step) => Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
+                      padding: const EdgeInsets.only(bottom: 4),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
@@ -392,18 +393,11 @@ class _ChecklistAssessmentCardState extends State<_ChecklistAssessmentCard> {
                             '•  ',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: scheme.primary,
+                              color: scheme.secondary,
                             ),
                           ),
                           Expanded(
-                            child: Text(
-                              step,
-                              style: TextStyle(
-                                fontSize: 12.6,
-                                height: 1.32,
-                                color: scheme.onSurface,
-                              ),
-                            ),
+                            child: Text(step, style: textTheme.bodySmall),
                           ),
                         ],
                       ),
@@ -440,12 +434,12 @@ class _StatusOptionButton extends StatelessWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Material(
       color: selected
-          ? activeColor.withAlpha(isDark ? 55 : 28)
-          : scheme.surfaceContainerHighest.withAlpha(90),
+          ? activeColor.withAlpha(isDark ? 45 : 24)
+          : scheme.surfaceContainerHighest.withAlpha(isDark ? 120 : 170),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         side: BorderSide(
-          color: selected ? activeColor : scheme.outlineVariant.withAlpha(110),
+          color: selected ? activeColor : scheme.outlineVariant,
           width: selected ? 1.5 : 1.0,
         ),
       ),
@@ -453,7 +447,7 @@ class _StatusOptionButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -462,13 +456,13 @@ class _StatusOptionButton extends StatelessWidget {
                 size: 18,
                 color: selected ? activeColor : scheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 11.8,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                   color: selected ? activeColor : scheme.onSurfaceVariant,
                 ),

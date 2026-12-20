@@ -40,7 +40,8 @@ class _SavedDetailScreenState extends State<SavedDetailScreen> {
             maxLines: 4,
             decoration: InputDecoration(
               labelText: item.title,
-              hintText: 'Add owner, ticket link, date completed, or reminders...',
+              hintText:
+                  'Add owner, ticket link, date completed, or reminders...',
             ),
           ),
           actions: <Widget>[
@@ -69,6 +70,10 @@ class _SavedDetailScreenState extends State<SavedDetailScreen> {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final Brightness b = Theme.of(context).brightness;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final bool isDark = b == Brightness.dark;
+    final Color selectedLabelColor =
+        isDark ? scheme.onPrimaryContainer : Colors.white;
 
     return ListenableBuilder(
       listenable: widget.controller,
@@ -98,111 +103,138 @@ class _SavedDetailScreenState extends State<SavedDetailScreen> {
         ).toList();
 
         final int pct = (list.completionProgress * 100).round();
+        final Color progressColor =
+            pct == 100 ? AppTheme.statusComplete(b) : scheme.secondary;
 
         return Scaffold(
           appBar: AppBar(title: Text(list.title)),
-          body: Column(
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                child: SurfaceCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 860),
+              child: Column(
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.md,
+                      AppSpacing.lg,
+                      AppSpacing.sm,
+                    ),
+                    child: SurfaceCard(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(
-                            '${list.completedCount} of ${list.items.length} actions completed',
-                            style: const TextStyle(
-                              fontSize: 13.8,
-                              fontWeight: FontWeight.w700,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: <Widget>[
+                              Text(
+                                '${list.completedCount} of ${list.items.length} actions completed',
+                                style: textTheme.titleSmall,
+                              ),
+                              Text(
+                                '$pct%',
+                                style: textTheme.titleSmall?.copyWith(
+                                  color: progressColor,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            child: LinearProgressIndicator(
+                              value: list.completionProgress,
+                              minHeight: 8,
+                              color: progressColor,
+                              backgroundColor: scheme.surfaceContainerHighest,
                             ),
                           ),
-                          Text(
-                            '$pct%',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: pct == 100
-                                  ? AppTheme.statusComplete(b)
-                                  : scheme.primary,
-                            ),
+                          const SizedBox(height: AppSpacing.md),
+                          Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.xs,
+                            children: <Widget>[
+                              ChoiceChip(
+                                label: Text('All (${list.items.length})'),
+                                labelStyle: textTheme.labelMedium?.copyWith(
+                                  color: _filter == _FollowUpFilter.all
+                                      ? selectedLabelColor
+                                      : scheme.onSurface,
+                                ),
+                                selected: _filter == _FollowUpFilter.all,
+                                showCheckmark: false,
+                                onSelected: (_) => setState(
+                                    () => _filter = _FollowUpFilter.all),
+                              ),
+                              ChoiceChip(
+                                label: Text('Pending (${list.pendingCount})'),
+                                labelStyle: textTheme.labelMedium?.copyWith(
+                                  color: _filter == _FollowUpFilter.pending
+                                      ? selectedLabelColor
+                                      : scheme.onSurface,
+                                ),
+                                selected: _filter == _FollowUpFilter.pending,
+                                showCheckmark: false,
+                                onSelected: (_) => setState(
+                                    () => _filter = _FollowUpFilter.pending),
+                              ),
+                              ChoiceChip(
+                                label: Text('Done (${list.completedCount})'),
+                                labelStyle: textTheme.labelMedium?.copyWith(
+                                  color: _filter == _FollowUpFilter.done
+                                      ? selectedLabelColor
+                                      : scheme.onSurface,
+                                ),
+                                selected: _filter == _FollowUpFilter.done,
+                                showCheckmark: false,
+                                onSelected: (_) => setState(
+                                    () => _filter = _FollowUpFilter.done),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: list.completionProgress,
-                          minHeight: 8,
-                          color: pct == 100
-                              ? AppTheme.statusComplete(b)
-                              : scheme.primary,
-                          backgroundColor: scheme.surfaceContainerHighest,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        children: <Widget>[
-                          ChoiceChip(
-                            label: Text('All (${list.items.length})'),
-                            selected: _filter == _FollowUpFilter.all,
-                            onSelected: (_) =>
-                                setState(() => _filter = _FollowUpFilter.all),
-                          ),
-                          ChoiceChip(
-                            label: Text('Pending (${list.pendingCount})'),
-                            selected: _filter == _FollowUpFilter.pending,
-                            onSelected: (_) => setState(
-                                () => _filter = _FollowUpFilter.pending),
-                          ),
-                          ChoiceChip(
-                            label: Text('Done (${list.completedCount})'),
-                            selected: _filter == _FollowUpFilter.done,
-                            onSelected: (_) =>
-                                setState(() => _filter = _FollowUpFilter.done),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-              Expanded(
-                child: filtered.isEmpty
-                    ? Center(
-                        child: Text(
-                          _filter == _FollowUpFilter.pending
-                              ? 'Every follow-up action is marked done!'
-                              : 'No actions match this filter yet.',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: scheme.onSurfaceVariant,
+                  Expanded(
+                    child: filtered.isEmpty
+                        ? Center(
+                            child: Text(
+                              _filter == _FollowUpFilter.pending
+                                  ? 'Every follow-up action is marked done!'
+                                  : 'No actions match this filter yet.',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              AppSpacing.xs,
+                              AppSpacing.lg,
+                              AppSpacing.xxl,
+                            ),
+                            itemCount: filtered.length,
+                            separatorBuilder:
+                                (BuildContext context, int index) =>
+                                    const SizedBox(height: AppSpacing.md),
+                            itemBuilder: (BuildContext context, int index) {
+                              final SavedFollowUpItem item = filtered[index];
+                              return _FollowUpItemCard(
+                                item: item,
+                                onToggleDone: () => widget.controller
+                                    .toggleFollowUpItem(list.id, item.itemId),
+                                onEditNote: () => _editNote(item),
+                              );
+                            },
                           ),
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                        itemCount: filtered.length,
-                        separatorBuilder:
-                            (BuildContext context, int index) =>
-                                const SizedBox(height: 10),
-                        itemBuilder: (BuildContext context, int index) {
-                          final SavedFollowUpItem item = filtered[index];
-                          return _FollowUpItemCard(
-                            item: item,
-                            onToggleDone: () => widget.controller
-                                .toggleFollowUpItem(list.id, item.itemId),
-                            onEditNote: () => _editNote(item),
-                          );
-                        },
-                      ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
@@ -231,10 +263,11 @@ class _FollowUpItemCardState extends State<_FollowUpItemCard> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final TextTheme textTheme = Theme.of(context).textTheme;
     final SavedFollowUpItem item = widget.item;
 
     return SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(8, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(8, 14, 14, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -252,14 +285,16 @@ class _FollowUpItemCardState extends State<_FollowUpItemCard> {
                   children: <Widget>[
                     PillBadge.priority(context, item.priority),
                     PillBadge.status(context, item.originalStatus),
+                    PillBadge.neutral(
+                      context,
+                      '${item.phase.label} • ${item.dueWindow}',
+                    ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   item.title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                  style: textTheme.titleMedium?.copyWith(
                     decoration: item.isDone
                         ? TextDecoration.lineThrough
                         : TextDecoration.none,
@@ -268,30 +303,16 @@ class _FollowUpItemCardState extends State<_FollowUpItemCard> {
                         : scheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  '${item.phase.label} • Target: ${item.dueWindow}',
-                  style: TextStyle(
-                    fontSize: 12.2,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
                 if (item.note.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(9),
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: scheme.primaryContainer.withAlpha(85),
-                      borderRadius: BorderRadius.circular(8),
+                      color: scheme.secondaryContainer.withAlpha(85),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
-                    child: Text(
-                      item.note,
-                      style: TextStyle(
-                        fontSize: 12.6,
-                        color: scheme.onSurface,
-                      ),
-                    ),
+                    child: Text(item.note, style: textTheme.bodySmall),
                   ),
                 ],
                 const SizedBox(height: 6),
@@ -307,7 +328,7 @@ class _FollowUpItemCardState extends State<_FollowUpItemCard> {
                       icon: const Icon(Icons.edit_note_rounded, size: 17),
                       label: Text(
                         item.note.isEmpty ? 'Add note' : 'Edit note',
-                        style: const TextStyle(fontSize: 12.5),
+                        style: const TextStyle(fontSize: 12.6),
                       ),
                     ),
                     if (item.actionSteps.isNotEmpty)
@@ -326,7 +347,7 @@ class _FollowUpItemCardState extends State<_FollowUpItemCard> {
                         ),
                         label: Text(
                           _showSteps ? 'Hide steps' : 'Action steps',
-                          style: const TextStyle(fontSize: 12.5),
+                          style: const TextStyle(fontSize: 12.6),
                         ),
                       ),
                   ],
@@ -335,7 +356,7 @@ class _FollowUpItemCardState extends State<_FollowUpItemCard> {
                   const SizedBox(height: 4),
                   ...item.actionSteps.map(
                     (String step) => Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
+                      padding: const EdgeInsets.only(bottom: 4),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
@@ -343,17 +364,11 @@ class _FollowUpItemCardState extends State<_FollowUpItemCard> {
                             '•  ',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: scheme.primary,
+                              color: scheme.secondary,
                             ),
                           ),
                           Expanded(
-                            child: Text(
-                              step,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: scheme.onSurface,
-                              ),
-                            ),
+                            child: Text(step, style: textTheme.bodySmall),
                           ),
                         ],
                       ),
