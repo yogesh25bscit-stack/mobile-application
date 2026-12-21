@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/breach_case.dart';
 import '../models/checklist_item.dart';
 import '../models/saved_checklist.dart';
 import '../services/pdf_report_service.dart';
@@ -11,6 +12,7 @@ import '../widgets/readiness_gauge.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/surface_card.dart';
+import 'case_detail_screen.dart';
 import 'saved_detail_screen.dart';
 
 /// Assessment Results Dashboard with scores, missing actions, and PDF export.
@@ -285,6 +287,77 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             ),
                           ],
                         ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: AppSpacing.md),
+
+                  // What does X% mean?
+                  SurfaceCard(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'What does ${c.readinessPercent}% mean?',
+                          style: textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          c.readinessPercent >= 76
+                              ? 'You are well prepared. Keep practicing good habits and re-check every 30 days.'
+                              : c.readinessPercent >= 41
+                                  ? 'You are partly ready. Fixing the top High-priority gaps will make you much safer.'
+                                  : 'High risk right now. Start with 1 or 2 High-priority actions below.',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: <Widget>[
+                            PillBadge(
+                              label: '0–40% High risk',
+                              color: AppTheme.priorityHigh(b),
+                            ),
+                            PillBadge(
+                              label: '41–75% Partly ready',
+                              color: AppTheme.priorityMedium(b),
+                            ),
+                            PillBadge(
+                              label: '76–100% Well prepared',
+                              color: AppTheme.statusComplete(b),
+                            ),
+                          ],
+                        ),
+                        if (missing.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: AppSpacing.md),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: () async {
+                                final BreachCase created = await c
+                                    .createCaseFromMissingActions();
+                                if (!context.mounted) return;
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => CaseDetailScreen(
+                                      controller: c,
+                                      caseId: created.id,
+                                    ),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.create_new_folder_rounded),
+                              label: const Text(
+                                'Create a follow-up case from missing actions',
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

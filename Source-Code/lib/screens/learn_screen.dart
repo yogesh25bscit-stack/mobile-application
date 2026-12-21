@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../data/glossary_data.dart';
 import '../data/legal_content.dart';
 import '../models/legal_concept.dart';
 import '../theme/app_theme.dart';
+import '../widgets/glossary_tooltip_text.dart';
 import '../widgets/legal_disclaimer_banner.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/surface_card.dart';
@@ -224,9 +226,108 @@ class _LearnScreenState extends State<LearnScreen> {
                       );
                     }
                     if (index == entries.length + 1) {
-                      return const Padding(
-                        padding: EdgeInsets.only(top: AppSpacing.xs),
-                        child: LegalDisclaimerBanner(),
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          const SizedBox(height: AppSpacing.lg),
+                          Text(
+                            'Glossary (tap any term)',
+                            style: textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
+                            children: GlossaryData.terms
+                                .map((GlossaryTerm t) =>
+                                    GlossaryTermChip(entry: t))
+                                .toList(),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          Text(
+                            'What to do if data is leaked',
+                            style: textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          ...GlossaryData.leakedGuides.map(
+                            (LeakedDataGuide guide) => Padding(
+                              padding:
+                                  const EdgeInsets.only(bottom: AppSpacing.sm),
+                              child: SurfaceCard(
+                                padding: const EdgeInsets.all(AppSpacing.md),
+                                child: ExpansionTile(
+                                  tilePadding: EdgeInsets.zero,
+                                  title: Text(guide.title,
+                                      style: textTheme.titleSmall),
+                                  subtitle: Text(
+                                    guide.summary,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  children: guide.steps
+                                      .map(
+                                        (String s) => ListTile(
+                                          dense: true,
+                                          contentPadding: EdgeInsets.zero,
+                                          leading: Icon(
+                                            Icons.check_circle_outline_rounded,
+                                            size: 18,
+                                            color: scheme.secondary,
+                                          ),
+                                          title: Text(s,
+                                              style: textTheme.bodySmall),
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          Text(
+                            'India-Specific Rules',
+                            style: textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          ...GlossaryData.indiaSpecificItems.map(
+                            (RegionBadgeItem item) => Padding(
+                              padding:
+                                  const EdgeInsets.only(bottom: AppSpacing.sm),
+                              child: SurfaceCard(
+                                padding: const EdgeInsets.all(AppSpacing.lg),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    PillBadge(
+                                      label: item.regionLabel,
+                                      color: AppTheme.statusPartial(
+                                        Theme.of(context).brightness,
+                                      ),
+                                      icon: Icons.public_rounded,
+                                    ),
+                                    const SizedBox(height: AppSpacing.xs),
+                                    Text(item.title,
+                                        style: textTheme.titleSmall),
+                                    const SizedBox(height: 4),
+                                    Text(item.summary,
+                                        style: textTheme.bodyMedium),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      item.keyPoint,
+                                      style: textTheme.bodySmall?.copyWith(
+                                        fontStyle: FontStyle.italic,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          const LegalDisclaimerBanner(),
+                        ],
                       );
                     }
                     final LegalConcept entry = entries[index - 1];
@@ -301,11 +402,23 @@ class _ConceptCardState extends State<_ConceptCard> {
                       const SizedBox(height: 8),
                     ],
                     Text(e.title, style: textTheme.titleMedium),
-                    const SizedBox(height: 4),
-                    Text(
-                      e.summary,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                    const SizedBox(height: 6),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.secondaryContainer.withAlpha(110),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: Text(
+                        'In simple words: ${e.summary}',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
