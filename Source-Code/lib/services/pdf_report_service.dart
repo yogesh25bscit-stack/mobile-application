@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../models/breach_case.dart';
 import '../models/checklist_item.dart';
 import '../models/saved_checklist.dart';
 import '../state/app_controller.dart';
@@ -444,6 +445,301 @@ class PdfReportService {
     );
 
     return doc.save();
+  }
+
+  /// Generates a PDF summary for a single [BreachCase].
+  static Future<Uint8List> buildFromCase(BreachCase c) async {
+    final pw.Document doc = pw.Document();
+    final String exposedLabel = c.dataUnknown
+        ? 'Unknown (to be updated)'
+        : c.exposedData.map((ExposedDataType e) => e.label).join(', ');
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
+        build: (pw.Context context) => <pw.Widget>[
+          pw.Container(
+            padding: const pw.EdgeInsets.all(14),
+            decoration: pw.BoxDecoration(
+              color: _navy,
+              borderRadius: pw.BorderRadius.circular(8),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: <pw.Widget>[
+                pw.Text(
+                  'LEGAL AWARENESS • CASE SUMMARY',
+                  style: const pw.TextStyle(
+                    fontSize: 9,
+                    color: PdfColors.grey300,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+                pw.SizedBox(height: 4),
+                pw.Text(
+                  c.title,
+                  style: pw.TextStyle(
+                    fontSize: 18,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.white,
+                  ),
+                ),
+                pw.SizedBox(height: 4),
+                pw.Text(
+                  '${c.incidentType.label} | Status: ${c.status.label} | Progress: ${c.progressPercent}%',
+                  style: const pw.TextStyle(
+                    fontSize: 10,
+                    color: PdfColors.grey200,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            'Created: ${_formatDate(c.createdAt)}   Updated: ${_formatDate(c.updatedAt)}'
+            '${c.resolvedAt != null ? '   Resolved: ${_formatDate(c.resolvedAt!)}' : ''}',
+            style: const pw.TextStyle(fontSize: 9.5, color: _mutedText),
+          ),
+          pw.SizedBox(height: 6),
+          pw.Text(
+            'Exposed data: $exposedLabel',
+            style: pw.TextStyle(fontSize: 10.5, color: _navy),
+          ),
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Action Plan (${c.completedActionsCount}/${c.actions.length} done)',
+            style: pw.TextStyle(
+              fontSize: 13,
+              fontWeight: pw.FontWeight.bold,
+              color: _navy,
+            ),
+          ),
+          pw.SizedBox(height: 6),
+          ...c.sortedActions.map(
+            (CaseAction a) => pw.Container(
+              margin: const pw.EdgeInsets.only(bottom: 6),
+              padding: const pw.EdgeInsets.all(8),
+              decoration: pw.BoxDecoration(
+                color: _lightBg,
+                border: pw.Border.all(color: _border),
+                borderRadius: pw.BorderRadius.circular(5),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: <pw.Widget>[
+                  pw.Text(
+                    '[${a.done ? 'DONE' : 'TODO'}] ${a.title} (${a.priority.label})',
+                    style: pw.TextStyle(
+                      fontSize: 10,
+                      fontWeight: pw.FontWeight.bold,
+                      color: a.done ? _green : _priorityColor(a.priority),
+                    ),
+                  ),
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                    'Why: ${a.why}',
+                    style: const pw.TextStyle(fontSize: 9, color: _mutedText),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (c.notes.isNotEmpty) ...<pw.Widget>[
+            pw.SizedBox(height: 12),
+            pw.Text(
+              'Notes',
+              style: pw.TextStyle(
+                fontSize: 12,
+                fontWeight: pw.FontWeight.bold,
+                color: _navy,
+              ),
+            ),
+            pw.SizedBox(height: 4),
+            ...c.notes.map(
+              (String n) => pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 3),
+                child: pw.Text('- $n',
+                    style: const pw.TextStyle(fontSize: 9.5, color: _navy)),
+              ),
+            ),
+          ],
+          if (c.evidence.isNotEmpty) ...<pw.Widget>[
+            pw.SizedBox(height: 12),
+            pw.Text(
+              'Evidence Notes',
+              style: pw.TextStyle(
+                fontSize: 12,
+                fontWeight: pw.FontWeight.bold,
+                color: _navy,
+              ),
+            ),
+            pw.SizedBox(height: 4),
+            ...c.evidence.map(
+              (String e) => pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 3),
+                child: pw.Text('- $e',
+                    style: const pw.TextStyle(fontSize: 9.5, color: _navy)),
+              ),
+            ),
+          ],
+          if (c.events.isNotEmpty) ...<pw.Widget>[
+            pw.SizedBox(height: 12),
+            pw.Text(
+              'Timeline',
+              style: pw.TextStyle(
+                fontSize: 12,
+                fontWeight: pw.FontWeight.bold,
+                color: _navy,
+              ),
+            ),
+            pw.SizedBox(height: 4),
+            ...c.events.map(
+              (HistoryEvent ev) => pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 2),
+                child: pw.Text(
+                  '${_formatDate(ev.timestamp)} - ${ev.message}',
+                  style: const pw.TextStyle(fontSize: 9, color: _mutedText),
+                ),
+              ),
+            ),
+          ],
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Educational information, not legal advice.',
+            style: pw.TextStyle(
+              fontSize: 8.5,
+              fontStyle: pw.FontStyle.italic,
+              color: _mutedText,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return doc.save();
+  }
+
+  static Future<void> shareCaseReport(BreachCase c) async {
+    final Uint8List bytes = await buildFromCase(c);
+    final String safeName =
+        c.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+    await Printing.layoutPdf(
+      name: 'breach_case_$safeName.pdf',
+      onLayout: (PdfPageFormat _) async => bytes,
+    );
+  }
+
+  /// Generates a combined PDF of profile, all cases, and saved assessments.
+  static Future<Uint8List> buildAllDataReport(AppController controller) async {
+    final pw.Document doc = pw.Document();
+    final DateTime now = DateTime.now();
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
+        build: (pw.Context context) => <pw.Widget>[
+          pw.Text(
+            'Legal Awareness - Full Data Export',
+            style: pw.TextStyle(
+              fontSize: 18,
+              fontWeight: pw.FontWeight.bold,
+              color: _navy,
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            'Exported: ${_formatDate(now)} | Profile: ${controller.profile.displayName} (${controller.profile.region})',
+            style: const pw.TextStyle(fontSize: 9.5, color: _mutedText),
+          ),
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Cases (${controller.cases.length})',
+            style: pw.TextStyle(
+              fontSize: 13,
+              fontWeight: pw.FontWeight.bold,
+              color: _navy,
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          if (controller.cases.isEmpty)
+            pw.Text('No cases recorded.',
+                style: const pw.TextStyle(fontSize: 9.5, color: _mutedText))
+          else
+            ...controller.cases.map(
+              (BreachCase c) => pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 4),
+                child: pw.Text(
+                  '- ${c.title} (${c.incidentType.label}) • ${c.status.label} • ${c.progressPercent}% done',
+                  style: const pw.TextStyle(fontSize: 9.5, color: _navy),
+                ),
+              ),
+            ),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            'Saved Assessments (${controller.savedChecklists.length})',
+            style: pw.TextStyle(
+              fontSize: 13,
+              fontWeight: pw.FontWeight.bold,
+              color: _navy,
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          if (controller.savedChecklists.isEmpty)
+            pw.Text('No saved assessments recorded.',
+                style: const pw.TextStyle(fontSize: 9.5, color: _mutedText))
+          else
+            ...controller.savedChecklists.map(
+              (SavedChecklist s) => pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 4),
+                child: pw.Text(
+                  '- ${s.title} • ${s.completionPercent}% (${s.statusLabel}) • ${_formatDate(s.createdAt)}',
+                  style: const pw.TextStyle(fontSize: 9.5, color: _navy),
+                ),
+              ),
+            ),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            'History Timeline (${controller.history.length} events)',
+            style: pw.TextStyle(
+              fontSize: 13,
+              fontWeight: pw.FontWeight.bold,
+              color: _navy,
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          ...controller.history.take(40).map(
+                (HistoryEvent e) => pw.Padding(
+                  padding: const pw.EdgeInsets.only(bottom: 2),
+                  child: pw.Text(
+                    '${_formatDate(e.timestamp)} - ${e.message}',
+                    style: const pw.TextStyle(fontSize: 9, color: _mutedText),
+                  ),
+                ),
+              ),
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Educational information, not legal advice.',
+            style: pw.TextStyle(
+              fontSize: 8.5,
+              fontStyle: pw.FontStyle.italic,
+              color: _mutedText,
+            ),
+          ),
+        ],
+      ),
+    );
+    return doc.save();
+  }
+
+  static Future<void> shareAllDataReport(AppController controller) async {
+    final Uint8List bytes = await buildAllDataReport(controller);
+    await Printing.layoutPdf(
+      name: 'legal_awareness_all_data.pdf',
+      onLayout: (PdfPageFormat _) async => bytes,
+    );
   }
 
   static pw.Widget _summaryBox(String label, String value, PdfColor color) {
