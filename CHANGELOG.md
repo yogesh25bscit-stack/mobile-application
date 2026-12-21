@@ -4,6 +4,19 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [v2.0.0] - 2026-12-21
+
+Restructured the **Legal Awareness (Breachly)** app around the central **Case** workflow, local **UserProfile**, and unified **History** (all offline, no backend):
+
+- **Phase 1 (`1f7255a`)**: Added `UserProfile`, `BreachCase`, `CaseAction`, `HistoryEvent`, `AppStrings` localization map, versioned storage (`v2`) with safe `v1 -> v2` migration, 3-step skippable onboarding + profile setup, and new 4-tab navigation (*Home / My Cases / Learn / Me*).
+- **Phase 2 (`7ed528c`)**: Added `CaseActionGenerator` tailored by incident type, exposed data, and *"I don't know"* guidance, plus the 3-step `NewCaseScreen` wizard and generator unit tests.
+- **Phase 3 (`76e9e9c`)**: Added `CasesScreen` (All / Open / Resolved filters, FAB), `CaseDetailScreen` (status, progress, editable exposed data, notes, evidence notes, timeline, resolve), and extended `PdfReportService` with single-case & all-data PDF export.
+- **Phase 4 (`203c41a`)**: Rebuilt `DashboardScreen` around *"What do you need today?"* (3 big action cards, open cases, pending actions, daily tip, streak/badges, readiness gauge) and upgraded `MeScreen` with editable profile, `CustomPaint` readiness score trend chart, unified history timeline, text scaling, reminders toggle, export-all PDF, and clear data confirmation.
+- **Phase 5 (`e58b189`)**: Enhanced `LearnScreen` with *"In simple words"* summaries, tappable **Glossary** chips, *"What to do if data is leaked"* mini-guides, and **India-specific** badges (*DPDP Act 2023* & *CERT-In 2022 Directions*); upgraded `ResultsScreen` with *"What does X% mean?"* bands and *"Create a follow-up case from missing actions"*.
+- **Phase 6**: Added `kIsWeb`-safe `NotificationService`, storage migration & onboarding tests, and updated `README.md` & `CHANGELOG.md`.
+
+---
+
 ## [e45b44c] - 2026-12-20 22:43:42 IST
 
 - **Progression**: `36485e5` --> `f2800bd` --> `e45b44c`

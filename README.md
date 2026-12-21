@@ -6,15 +6,23 @@
 
 ---
 
-## Key Features
+## Key Features (v2.0 — Case-Centered Flow)
 
-- **Home Dashboard:** Welcome overview, quick **Start / Continue Assessment** button, shortcuts to **Learn** and the **7-Step Response Guide**, live readiness summary, and recently saved follow-up plans.
-- **Learn Hub (7 Categories):** Searchable, plain-English cards covering *Understanding Breaches*, *Types of Breaches*, *Legal Definitions*, *Individual Rights*, *Responsibilities*, *Protection Practices*, and *What to Do*, with examples and *Jurisdiction-specific* callouts.
-- **Data Breach Response Guide (7 Steps):** Interactive step-by-step timeline (*Identify → Contain → Assess → Preserve Evidence → Determine Notifications → Recover → Prevent*).
-- **Checklist Assessment (14 Questions, 7 Categories):** One-question-at-a-time guided flow with **Completed**, **Not Completed**, and **Not Applicable** options, contextual guidance, and a pre-submission **Review Assessment** screen.
-- **Results & Explainable Priorities:** Circular completion indicator (excluding *Not Applicable* items), category-wise progress bars, and prioritized missing actions (**High**, **Medium**, **Low**) with reasons and suggested next steps.
-- **Saved Plans & PDF Reports:** Save assessments offline (`shared_preferences`), track follow-up tasks with personal notes, resume earlier assessments, and export multi-page **PDF Reports** (`Download PDF`).
-- **Light & Dark Theme:** Switch between System, Light, and Dark modes from the top bar.
+- **First-Launch Onboarding & Profile:** 3 short skippable screens (*Learn → Check → Fix*) followed by optional local profile setup (name, user type, region defaulting to India, and language structure ready for Tamil & Hindi).
+- **Home ("What do you need today?"):** Three clear starting paths — **I think I've been breached**, **Check my readiness**, and **I want to learn** — plus open cases with progress, top pending actions, daily awareness tip, streak/badges, and readiness gauge.
+- **Guided Case Tracker (My Cases):**
+  - Start a case in under 2 minutes: *What happened?* → *What data may be exposed?* (with **"I don't know"** helper) → *Personalized action plan* tailored from the 7 response steps.
+  - Track status (*Open → In progress → Resolved*), check off actions with plain-language *"I don't understand this"* explanations, add notes & evidence notes, view the timestamped timeline, update exposed data later, and **export a Case Summary PDF**.
+- **Learn Hub (7 Categories + Glossary + India Badges):** Searchable cards with **"In simple words"** summaries, tappable **Glossary** terms, **"What to do if data is leaked"** mini-guides, and **India-specific** badges (*DPDP Act 2023* and *CERT-In 2022 Directions — 6-hour incident reporting*).
+- **Readiness Check & Results (14 Questions, 7 Categories):** Completed / Not Completed / Not Applicable assessment, **"What does X% mean?"** bands, **"Create a follow-up case from missing actions"**, and PDF export.
+- **Me Tab:** Editable profile card, streaks & badges, **readiness score trend chart** (2+ checks), **unified history timeline** (cases + assessments), theme switcher, text size scaling (*Small / Normal / Large*), reminders toggle, **export all data as PDF**, and **clear data** with confirmation.
+
+## Screenshots
+
+Screenshots are stored under `assets/screenshots/`:
+- `01-dashboard.png` — Home dashboard
+- `02-optimized-dashboard.png` — Optimized layout preview
+- *(Add updated screenshots for Onboarding, New Case wizard, Case Detail tracker, Learn Glossary, and Me tab.)*
 
 ---
 
