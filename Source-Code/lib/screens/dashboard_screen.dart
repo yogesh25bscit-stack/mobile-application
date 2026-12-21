@@ -1,21 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../data/legal_content.dart';
-import '../models/saved_checklist.dart';
+import '../models/breach_case.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_logo.dart';
 import '../widgets/legal_disclaimer_banner.dart';
-import '../widgets/phase_progress_list.dart';
 import '../widgets/readiness_gauge.dart';
-import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/surface_card.dart';
-import 'response_guide_screen.dart';
-import 'results_screen.dart';
-import 'saved_detail_screen.dart';
+import 'case_detail_screen.dart';
+import 'new_case_screen.dart';
 
-/// Home dashboard with welcome hero, quick navigation, progress, and recent plans.
+/// Home screen organized around the user's immediate problem:
+/// "What do you need today?" with 3 big action cards, open cases,
+/// top pending follow-ups, daily tip, and readiness gauge.
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     super.key,
@@ -26,39 +24,34 @@ class DashboardScreen extends StatelessWidget {
   final AppController controller;
   final ValueChanged<int> onNavigateTab;
 
-  String _shortDate(DateTime dt) {
-    const List<String> months = <String>[
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final String day = dt.day.toString().padLeft(2, '0');
-    return '$day ${months[dt.month - 1]} ${dt.year}';
+  Future<void> _startNewCase(BuildContext context) async {
+    final BreachCase? created = await Navigator.of(context).push<BreachCase>(
+      MaterialPageRoute<BreachCase>(
+        builder: (_) => NewCaseScreen(controller: controller),
+      ),
+    );
+    if (created != null && context.mounted) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => CaseDetailScreen(
+            controller: controller,
+            caseId: created.id,
+          ),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Brightness b = Theme.of(context).brightness;
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final Brightness b = Theme.of(context).brightness;
     final int tipIndex = DateTime.now().day % LegalContent.quickTips.length;
     final String dailyTip = LegalContent.quickTips[tipIndex];
-    final int actionNeeded = controller.notCompletedCount;
-    final List<SavedChecklist> recentSaved =
-        controller.savedChecklists.take(2).toList();
-    final int totalPendingFollowUps = controller.savedChecklists.fold<int>(
-      0,
-      (int sum, SavedChecklist list) => sum + list.pendingCount,
-    );
+    final List<BreachCase> openCases = controller.openCases;
+    final List<({BreachCase breachCase, CaseAction action})> pending =
+        controller.topPendingActions.take(4).toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -68,357 +61,281 @@ class DashboardScreen extends StatelessWidget {
         AppSpacing.xxl,
       ),
       children: <Widget>[
-        // 1 & 2 & 3. Welcome Section + Intro + Prominent Start Assessment CTA
-        SurfaceCard(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  const AppLogo(size: 48),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'BREACHLY • DATA BREACH AWARENESS',
-                          style: textTheme.labelSmall?.copyWith(
-                            color: scheme.secondary,
-                            letterSpacing: 0.9,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Welcome to Legal Awareness',
-                          style: textTheme.titleLarge,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Understand key data breach terms, rights, and responsibilities, '
-                'assess your response readiness, and save a prioritized '
-                'follow-up checklist.',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => onNavigateTab(2),
-                  icon: Icon(
-                    controller.assessedCount == 0
-                        ? Icons.play_arrow_rounded
-                        : Icons.edit_note_rounded,
-                  ),
-                  label: Text(
-                    controller.assessedCount == 0
-                        ? 'Start Assessment'
-                        : 'Continue Assessment (${controller.assessedCount}/${controller.totalCount})',
-                  ),
-                ),
-              ),
-            ],
+        // Greeting + main question
+        Text(
+          'Hi ${controller.profile.displayName}',
+          style: textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
           ),
         ),
-
-        const SizedBox(height: AppSpacing.xl),
-
-        // 4 & 5. Learn About Data Breaches & Data Breach Response Guide
-        const SectionHeader(
-          title: 'Explore Awareness & Guidance',
-          subtitle: 'Beginner-friendly legal concepts and response steps',
+        const SizedBox(height: 2),
+        Text(
+          'What do you need today?',
+          style: textTheme.headlineSmall,
         ),
-        const SizedBox(height: AppSpacing.md),
-        LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final bool twoColumns = constraints.maxWidth >= 560;
-            final Widget learnCard = _FeatureNavCard(
-              icon: Icons.menu_book_rounded,
-              title: 'Learn About Data Breaches',
-              description:
-                  'Plain-English definitions, individual rights, and duties.',
-              actionLabel: 'Open Learning Hub',
-              color: scheme.primary,
-              onTap: () => onNavigateTab(1),
-            );
-            final Widget guideCard = _FeatureNavCard(
-              icon: Icons.alt_route_rounded,
-              title: 'Data Breach Response Guide',
-              description:
-                  '7-step response workflow from identification to prevention.',
-              actionLabel: 'View Response Guide',
+        const SizedBox(height: AppSpacing.sm),
+
+        // Streak & badges row
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: <Widget>[
+            PillBadge(
+              label: controller.streakDays <= 1
+                  ? 'Day 1 of learning'
+                  : '${controller.streakDays} days of learning',
               color: scheme.secondary,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (BuildContext context) =>
-                        const ResponseGuideScreen(),
-                  ),
-                );
-              },
-            );
+              icon: Icons.local_fire_department_rounded,
+            ),
+            if (controller.hasPreparedBadge)
+              PillBadge(
+                label: 'Prepared (80%+)',
+                color: AppTheme.statusComplete(b),
+                icon: Icons.verified_rounded,
+              ),
+          ],
+        ),
 
-            if (twoColumns) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(child: learnCard),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(child: guideCard),
-                ],
-              );
-            }
-            return Column(
-              children: <Widget>[
-                learnCard,
-                const SizedBox(height: AppSpacing.md),
-                guideCard,
-              ],
-            );
-          },
+        const SizedBox(height: AppSpacing.lg),
+
+        // Three big action cards
+        _PrimaryPathCard(
+          icon: Icons.shield_outlined,
+          title: "I think I've been breached",
+          subtitle: 'Answer 2 quick questions and get a step-by-step action plan.',
+          color: AppTheme.priorityHigh(b),
+          buttonLabel: 'Start a case',
+          onTap: () => _startNewCase(context),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _PrimaryPathCard(
+          icon: Icons.checklist_rounded,
+          title: 'Check my readiness',
+          subtitle: controller.answeredCount == 0
+              ? 'Take a 3-minute check across 7 safety areas.'
+              : 'Continue (${controller.answeredCount}/${controller.totalCount} answered).',
+          color: scheme.secondary,
+          buttonLabel:
+              controller.answeredCount == 0 ? 'Start check' : 'Continue check',
+          onTap: () => onNavigateTab(2), // opens assessment in HomeShell
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _PrimaryPathCard(
+          icon: Icons.menu_book_rounded,
+          title: 'I want to learn',
+          subtitle: 'Plain-language definitions, glossary, and leaked-data guides.',
+          color: scheme.primary,
+          buttonLabel: 'Open Learn',
+          onTap: () => onNavigateTab(1), // opens Learn in HomeShell
         ),
 
         const SizedBox(height: AppSpacing.xl),
 
-        // 6. Assessment Progress Summary
-        SectionHeader(
-          title: 'Assessment Progress Summary',
-          subtitle: 'Educational readiness overview from your checklist',
-          trailing: TextButton(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (BuildContext context) => ResultsScreen(
-                    controller: controller,
-                    onOpenSavedTab: () => onNavigateTab(3),
-                  ),
-                ),
-              );
-            },
-            child: const Text('View Results'),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        SurfaceCard(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
-            children: <Widget>[
-              ReadinessGauge(
-                score: controller.readinessScore,
-                label: controller.readinessLabel,
-                size: 98,
-                strokeWidth: 9,
+        // Open Cases
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text('Open Cases', style: textTheme.titleMedium),
+            ),
+            if (openCases.isNotEmpty)
+              TextButton(
+                onPressed: () => onNavigateTab(3), // opens My Cases in HomeShell
+                child: const Text('See all'),
               ),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        if (openCases.isEmpty)
+          SurfaceCard(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
                   children: <Widget>[
-                    Text(
-                      'BREACH READINESS',
-                      style: textTheme.labelSmall?.copyWith(
-                        color: scheme.secondary,
-                        letterSpacing: 1.0,
+                    Icon(Icons.check_circle_outline_rounded,
+                        color: AppTheme.statusComplete(b)),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        "No cases yet. You're all clear.",
+                        style: textTheme.titleSmall,
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      controller.readinessLabel,
-                      style: textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${controller.assessedCount} of ${controller.totalCount} actions assessed',
-                      style: textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: <Widget>[
-                        PillBadge(
-                          label: '${controller.completeCount} Done',
-                          color: AppTheme.statusComplete(b),
-                          icon: Icons.check_circle_outline_rounded,
-                        ),
-                        PillBadge(
-                          label: '$actionNeeded Gaps',
-                          color: actionNeeded > 0
-                              ? AppTheme.statusMissing(b)
-                              : scheme.outline,
-                          icon: Icons.flag_outlined,
-                        ),
-                      ],
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        PhaseProgressList(controller: controller),
-
-        const SizedBox(height: AppSpacing.xl),
-
-        // 7 & 8. Recently Saved Assessments & Pending Follow-Up Actions
-        SectionHeader(
-          title: 'Pending Follow-Up & Saved Plans',
-          subtitle: totalPendingFollowUps > 0
-              ? '$totalPendingFollowUps pending action(s) across saved plans'
-              : 'Save a follow-up plan from your results to track offline',
-          trailing: TextButton(
-            onPressed: () => onNavigateTab(3),
-            child: const Text('See All'),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-
-        if (recentSaved.isEmpty)
-          SurfaceCard(
-            onTap: () => onNavigateTab(2),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+                const SizedBox(height: 4),
+                Text(
+                  'Take the 3-minute readiness check to stay prepared.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
-                  child: Icon(
-                    Icons.bookmark_add_outlined,
-                    color: scheme.secondary,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        'No saved follow-up checklists yet',
-                        style: textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Complete the assessment and save your prioritized '
-                        'actions to track progress here.',
-                        style: textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: scheme.onSurfaceVariant,
                 ),
               ],
             ),
           )
         else
-          ...recentSaved.map((SavedChecklist list) {
-            final int pct = (list.completionProgress * 100).round();
-            final bool allDone = list.pendingCount == 0;
-            final Color badgeColor =
-                allDone ? AppTheme.statusComplete(b) : AppTheme.statusPartial(b);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: SurfaceCard(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (BuildContext context) => SavedDetailScreen(
-                        controller: controller,
-                        checklistId: list.id,
+          ...openCases.take(3).map(
+                (BreachCase c) => Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: SurfaceCard(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CaseDetailScreen(
+                          controller: controller,
+                          caseId: c.id,
+                        ),
                       ),
                     ),
-                  );
-                },
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            list.title,
-                            style: textTheme.titleSmall,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(c.title, style: textTheme.titleSmall),
+                            ),
+                            Text(
+                              '${c.progressPercent}%',
+                              style: textTheme.labelMedium?.copyWith(
+                                color: scheme.secondary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: AppSpacing.sm),
-                        PillBadge(
-                          label: allDone
-                              ? 'Completed'
-                              : '${list.pendingCount} pending',
-                          color: badgeColor,
+                        const SizedBox(height: 6),
+                        LinearProgressIndicator(
+                          value: c.progress,
+                          minHeight: 6,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${c.pendingActionsCount} action(s) left • ${c.status.label}',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Updated ${_shortDate(list.updatedAt)} • $pct% done',
-                      style: textTheme.bodySmall,
+                  ),
+                ),
+              ),
+
+        // Top pending actions across cases
+        if (pending.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.lg),
+          Text('Top Pending Actions', style: textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          ...pending.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: SurfaceCard(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => CaseDetailScreen(
+                      controller: controller,
+                      caseId: item.breachCase.id,
                     ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      child: LinearProgressIndicator(
-                        value: list.completionProgress,
-                        minHeight: 6,
-                        color: badgeColor,
-                        backgroundColor: scheme.surfaceContainerHighest,
+                  ),
+                ),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  children: <Widget>[
+                    PillBadge.priority(context, item.action.priority),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            item.action.title,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            item.breachCase.title,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                    const Icon(Icons.chevron_right_rounded),
                   ],
                 ),
               ),
-            );
-          }),
+            ),
+          ),
+        ],
 
-        const SizedBox(height: AppSpacing.md),
+        // Readiness gauge (when assessment exists)
+        if (controller.answeredCount > 0) ...<Widget>[
+          const SizedBox(height: AppSpacing.lg),
+          SurfaceCard(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: <Widget>[
+                ReadinessGauge(
+                  score: controller.readinessScore,
+                  label: controller.readinessLabel,
+                  size: 112,
+                ),
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('Readiness Score', style: textTheme.titleSmall),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${controller.completedCount} done • ${controller.notCompletedCount} missing',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      TextButton(
+                        onPressed: () => onNavigateTab(2),
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        child: const Text('Review or update check'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
 
+        const SizedBox(height: AppSpacing.lg),
+
+        // Daily tip
         SurfaceCard(
-          backgroundColor: scheme.secondaryContainer.withAlpha(90),
-          borderColor: scheme.secondary.withAlpha(70),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: scheme.secondary.withAlpha(30),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Icon(
-                  Icons.lightbulb_outline_rounded,
-                  color: scheme.secondary,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
+              Icon(Icons.lightbulb_rounded, color: AppTheme.priorityMedium(b)),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    Text('Daily Awareness Tip', style: textTheme.titleSmall),
+                    const SizedBox(height: 4),
                     Text(
-                      'Awareness Tip',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: scheme.secondary,
-                        fontWeight: FontWeight.w700,
+                      dailyTip,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(dailyTip, style: textTheme.bodyMedium),
                   ],
                 ),
               ),
@@ -426,68 +343,72 @@ class DashboardScreen extends StatelessWidget {
           ),
         ),
 
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.md),
         const LegalDisclaimerBanner(),
       ],
     );
   }
 }
 
-class _FeatureNavCard extends StatelessWidget {
-  const _FeatureNavCard({
+class _PrimaryPathCard extends StatelessWidget {
+  const _PrimaryPathCard({
     required this.icon,
     required this.title,
-    required this.description,
-    required this.actionLabel,
+    required this.subtitle,
     required this.color,
+    required this.buttonLabel,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
-  final String description;
-  final String actionLabel;
+  final String subtitle;
   final Color color;
+  final String buttonLabel;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
 
-    return SurfaceCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(
-              color: color.withAlpha(isDark ? 42 : 22),
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Icon(icon, size: 22, color: color),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(title, style: textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(description, style: textTheme.bodySmall),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: <Widget>[
-              Text(
-                actionLabel,
-                style: textTheme.labelLarge?.copyWith(
-                  color: color,
-                  fontSize: 13.5,
-                ),
+    return Semantics(
+      button: true,
+      label: '$title. $subtitle',
+      child: SurfaceCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
+                color: color.withAlpha(28),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              const SizedBox(width: 4),
-              Icon(Icons.arrow_forward_rounded, size: 16, color: color),
-            ],
-          ),
-        ],
+              child: Icon(icon, color: color, size: 26),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(title, style: textTheme.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Icon(Icons.arrow_forward_rounded, color: color),
+          ],
+        ),
       ),
     );
   }
