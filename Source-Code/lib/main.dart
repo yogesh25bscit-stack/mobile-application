@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'models/user_profile.dart';
 import 'screens/home_shell.dart';
+import 'screens/onboarding_screen.dart';
 import 'state/app_controller.dart';
 import 'theme/app_theme.dart';
 
@@ -31,7 +33,18 @@ class LegalAwarenessApp extends StatelessWidget {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: controller.themeMode,
-          home: HomeShell(controller: controller),
+          builder: (BuildContext context, Widget? child) {
+            final MediaQueryData mq = MediaQuery.of(context);
+            return MediaQuery(
+              data: mq.copyWith(
+                textScaler: TextScaler.linear(controller.textScale.factor),
+              ),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+          home: controller.onboardingDone
+              ? HomeShell(controller: controller)
+              : OnboardingScreen(controller: controller),
         );
       },
     );

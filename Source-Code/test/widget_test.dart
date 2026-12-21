@@ -86,24 +86,28 @@ void main() {
       (WidgetTester tester) async {
     final AppController controller = AppController();
     await controller.init();
+    await controller.completeOnboarding(
+      name: 'Priya',
+      userType: controller.profile.userType,
+      region: 'India',
+      language: controller.profile.language,
+    );
 
     await tester.pumpWidget(LegalAwarenessApp(controller: controller));
     await tester.pumpAndSettle();
 
     expect(find.text('Legal Awareness'), findsOneWidget);
-    expect(find.text('Welcome to Legal Awareness'), findsOneWidget);
-    expect(find.text('Start Assessment'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('My Cases'), findsOneWidget);
+    expect(find.text('Learn'), findsOneWidget);
+    expect(find.text('Me'), findsOneWidget);
 
     await tester.tap(find.text('Learn'));
     await tester.pumpAndSettle();
     expect(find.text('What Is a Personal Data Breach?'), findsOneWidget);
 
-    await tester.tap(find.text('Assessment'));
+    await tester.tap(find.text('Me'));
     await tester.pumpAndSettle();
-    expect(find.text('Question 1 of 14 • 0 answered'), findsOneWidget);
-
-    await tester.tap(find.text('Saved'));
-    await tester.pumpAndSettle();
-    expect(find.text('No Saved Follow-Up Plans Yet'), findsOneWidget);
+    expect(find.text('Priya'), findsOneWidget);
   });
 }

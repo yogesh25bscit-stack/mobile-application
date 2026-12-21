@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../data/app_strings.dart';
 import '../state/app_controller.dart';
 import '../widgets/app_logo.dart';
+import 'cases_screen.dart';
 import 'checklist_screen.dart';
 import 'dashboard_screen.dart';
 import 'learn_screen.dart';
-import 'saved_checklists_screen.dart';
+import 'me_screen.dart';
 
-/// Root scaffold with 4-tab Material 3 bottom navigation and centered max width.
+/// Root scaffold with 4-tab Material 3 bottom navigation:
+/// 1. Home  2. My Cases  3. Learn  4. Me
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.controller});
 
@@ -25,18 +28,41 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => _currentIndex = index);
   }
 
+  void _openAssessment() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext ctx) => Scaffold(
+          appBar: AppBar(title: const Text('Readiness Check')),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 860),
+              child: ChecklistScreen(
+                controller: widget.controller,
+                onOpenSavedTab: () {
+                  Navigator.of(ctx).pop();
+                  _goToTab(1);
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   String get _appBarTitle {
+    final lang = widget.controller.profile.language;
     switch (_currentIndex) {
       case 0:
-        return 'Legal Awareness';
+        return AppStrings.t('appName', lang);
       case 1:
-        return 'Learn';
+        return AppStrings.t('tabCases', lang);
       case 2:
-        return 'Assessment';
+        return AppStrings.t('tabLearn', lang);
       case 3:
-        return 'Saved';
+        return AppStrings.t('tabMe', lang);
       default:
-        return 'Legal Awareness';
+        return AppStrings.t('appName', lang);
     }
   }
 
@@ -65,21 +91,34 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final AppController c = widget.controller;
+    final lang = c.profile.language;
 
     return ListenableBuilder(
       listenable: c,
       builder: (BuildContext context, _) {
         final List<Widget> pages = <Widget>[
-          DashboardScreen(controller: c, onNavigateTab: _goToTab),
+          DashboardScreen(
+            controller: c,
+            onNavigateTab: (int idx) {
+              // Map old DashboardScreen calls gracefully during Phase 1:
+              // 1 -> Learn (now index 2), 2 -> Assessment (push), 3 -> Cases (now index 1)
+              if (idx == 1) {
+                _goToTab(2);
+              } else if (idx == 2) {
+                _openAssessment();
+              } else if (idx == 3) {
+                _goToTab(1);
+              } else {
+                _goToTab(idx);
+              }
+            },
+          ),
+          CasesScreen(
+            controller: c,
+            onStartAssessment: _openAssessment,
+          ),
           const LearnScreen(),
-          ChecklistScreen(
-            controller: c,
-            onOpenSavedTab: () => _goToTab(3),
-          ),
-          SavedChecklistsScreen(
-            controller: c,
-            onStartAssessment: () => _goToTab(2),
-          ),
+          MeScreen(controller: c),
         ];
 
         return Scaffold(
@@ -113,26 +152,26 @@ class _HomeShellState extends State<HomeShell> {
           bottomNavigationBar: NavigationBar(
             selectedIndex: _currentIndex,
             onDestinationSelected: _goToTab,
-            destinations: const <NavigationDestination>[
+            destinations: <NavigationDestination>[
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: 'Home',
+                icon: const Icon(Icons.home_outlined),
+                selectedIcon: const Icon(Icons.home_rounded),
+                label: AppStrings.t('tabHome', lang),
               ),
               NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book_rounded),
-                label: 'Learn',
+                icon: const Icon(Icons.folder_outlined),
+                selectedIcon: const Icon(Icons.folder_rounded),
+                label: AppStrings.t('tabCases', lang),
               ),
               NavigationDestination(
-                icon: Icon(Icons.checklist_outlined),
-                selectedIcon: Icon(Icons.checklist_rounded),
-                label: 'Assessment',
+                icon: const Icon(Icons.menu_book_outlined),
+                selectedIcon: const Icon(Icons.menu_book_rounded),
+                label: AppStrings.t('tabLearn', lang),
               ),
               NavigationDestination(
-                icon: Icon(Icons.bookmark_border_rounded),
-                selectedIcon: Icon(Icons.bookmark_rounded),
-                label: 'Saved',
+                icon: const Icon(Icons.person_outline_rounded),
+                selectedIcon: const Icon(Icons.person_rounded),
+                label: AppStrings.t('tabMe', lang),
               ),
             ],
           ),
